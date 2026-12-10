@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KitchenOwl for Pebble</title>
+<style>
+  :root { color-scheme: light dark; --accent: #00a86b; --muted: rgba(128,128,128,.75); --line: rgba(128,128,128,.3); --field: rgba(128,128,128,.12); }
+  * { box-sizing: border-box; }
+  body { font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 20px 18px 40px; max-width: 560px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 28px 0 8px; }
+  p { margin: 6px 0; }
+  .hint { font-size: 13px; color: var(--muted); }
+  .card { border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+  label { display: block; font-size: 14px; margin: 12px 0 4px; }
+  label:first-child { margin-top: 0; }
+  input[type=text], input[type=url], input[type=password], select {
+    width: 100%; padding: 11px 12px; font: inherit; border-radius: 9px; border: 1px solid var(--line);
+    background: var(--field); color: inherit; }
+  input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+  .check { display: flex; align-items: center; gap: 10px; margin: 12px 0 0; font-size: 15px; }
+  .check input { width: 20px; height: 20px; accent-color: var(--accent); }
+  button { font: inherit; font-weight: 600; padding: 12px 16px; border-radius: 9px; border: 0; cursor: pointer; }
+  button.primary { background: var(--accent); color: #fff; width: 100%; margin-top: 16px; }
+  button.secondary { background: var(--field); color: inherit; border: 1px solid var(--line); }
+  button.link { background: none; color: var(--accent); padding: 8px 0; font-weight: 500; }
+  button.danger { background: none; color: #d04040; border: 1px solid rgba(208,64,64,.5); width: 100%; margin-top: 14px; }
+  button:disabled { opacity: .5; }
+  .row { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+  .status { padding: 10px 12px; border-radius: 9px; margin: 14px 0 0; font-size: 14px; display: none; }
+  .status.error { display: block; background: rgba(208,64,64,.12); color: #d04040; }
+  .status.ok { display: block; background: rgba(0,168,107,.12); }
+  .who { font-weight: 600; word-break: break-all; }
+  .hidden { display: none !important; }
+  #icon-preview { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  #icon-preview canvas { image-rendering: pixelated; width: 28px; height: 28px; background: #fff; border-radius: 4px; }
+</style>
+</head>
+<body>
+  <h1>KitchenOwl</h1>
+  <p class="hint" id="bridge">Connecting to the Pebble app…</p>
+  <div class="status" id="status"></div>
+
+  <!-- Not connected -->
+  <section id="connect" class="hidden">
+    <h2>Connect to your server</h2>
+    <div class="card">
+      <label for="server">Server address</label>
+      <input id="server" type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false"
+             placeholder="https://kitchenowl.example.com">
+      <div id="password-login">
+        <label for="username">Username or email</label>
+        <input id="username" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="username">
+        <label for="password">Password</label>
+        <input id="password" type="password" autocomplete="current-password">
+        <p class="hint">Your password is only used once to create a token for the watch. You can revoke that token in KitchenOwl under <em>Settings → Sessions</em>.</p>
+      </div>
+      <div id="token-login" class="hidden">
+        <label for="token">Long-lived token</label>
+        <input id="token" type="password" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <p class="hint">Create one in KitchenOwl under <em>Settings → Sessions → Long-lived tokens</em>. Use this if you sign in with SSO.</p>
+      </div>
+      <button class="primary" id="connect-btn">Connect</button>
+      <button class="link" id="mode-btn">Use a long-lived token instead</button>
+    </div>
+  </section>
+
+  <!-- Connected -->
+  <section id="connected" class="hidden">
+    <h2>Account</h2>
+    <div class="card">
+      <p>Connected as <span class="who" id="who"></span></p>
+      <p class="hint" id="where"></p>
+    </div>
+
+    <h2>Shopping list on the watch</h2>
+    <div class="card">
+      <label for="household">Household</label>
+      <select id="household"></select>
+      <label for="list">Shopping list</label>
+      <select id="list"></select>
+      <div class="row"><span class="hint">Lists changed in KitchenOwl?</span><button class="link" id="reload-btn">Reload</button></div>
+    </div>
+
+    <h2>Watch</h2>
+    <div class="card">
+      <label for="order">Item order</label>
+      <select id="order">
+        <option value="1">Shop order (as in KitchenOwl)</option>
+        <option value="0">Alphabetical</option>
+      </select>
+      <label for="recent">Recent items to offer</label>
+      <select id="recent">
+        <option value="6">6</option><option value="12">12</option><option value="20">20</option><option value="30">30</option>
+      </select>
+      <label class="check"><input type="checkbox" id="split"> Split voice input into several items ("milk and eggs")</label>
+      <label class="check"><input type="checkbox" id="icons"> Show item icons</label>
+    </div>
+
+    <h2>Item icons</h2>
+    <div class="card">
+      <p id="icon-text" class="hint"></p>
+      <div id="icon-preview"></div>
+      <button class="secondary" id="icon-btn" style="margin-top:12px">Load icons from server</button>
+      <p class="hint">KitchenOwl's icons are by Icons8 and are not part of this app. They are loaded from your own KitchenOwl server and kept on your phone.</p>
+    </div>
+
+    <button class="danger" id="logout-btn">Disconnect</button>
+  </section>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var state = null;
+  var tokenMode = false;
+  var busy = false;
+
+  function send(msg) {
+    return Pebble.sendMessage('pkjs', msg).then(function (reply) {
+      return typeof reply === 'string' ? JSON.parse(reply) : reply;
+    });
+  }
+
+  function showStatus(text, kind) {
+    var el = $('status');
+    el.textContent = text || '';
+    el.className = 'status' + (text ? ' ' + (kind || 'ok') : '');
+  }
+
+  function setBusy(on, button, label) {
+    busy = on;
+    if (button) {
+      if (on) { button.dataset.label = button.textContent; button.textContent = label || 'Please wait…'; }
+      else if (button.dataset.label) { button.textContent = button.dataset.label; }
+      button.disabled = on;
+    }
+  }
+
+  function fillSelect(select, options, value) {
+    select.innerHTML = '';
+    options.forEach(function (o) {
+      var el = document.createElement('option');
+      el.value = String(o.value);
+      el.textContent = o.label;
+      select.appendChild(el);
+    });
+    if (value != null) select.value = String(value);
+  }
+
+  function render(s) {
+    if (!s) return;
+    if (s.error === undefined && s.connected === undefined) return;
+    state = s;
+    $('connect').classList.toggle('hidden', !!s.connected);
+    $('connected').classList.toggle('hidden', !s.connected);
+    if (s.error) showStatus(s.error, 'error');
+    if (!s.connected) {
+      if (s.server && !$('server').value) $('server').value = s.server;
+      return;
+    }
+    $('who').textContent = s.username || 'your account';
+    $('where').textContent = s.server;
+
+    var households = s.households || [];
+    var hid = s.householdId || (households[0] && households[0].id);
+    fillSelect($('household'), households.map(function (h) { return { value: h.id, label: h.name }; }), hid);
+    fillLists(hid, s.listId);
+
+    $('order').value = String(s.settings.orderBy);
+    $('recent').value = String(s.settings.recentCount);
+    $('split').checked = !!s.settings.splitVoice;
+    $('icons').checked = !!s.settings.icons;
+
+    var ic = s.icons || {};
+    if (ic.rendered) {
+      $('icon-text').textContent = ic.rendered + ' icons loaded' + (ic.version ? ' (KitchenOwl ' + ic.version + ')' : '') + '.';
+      $('icon-btn').textContent = 'Reload icons';
+    } else if (ic.error) {
+      $('icon-text').textContent = 'Icons unavailable: ' + ic.error;
+    } else {
+      $('icon-text').textContent = 'Icons have not been loaded yet.';
+    }
+  }
+
+  function fillLists(householdId, listId) {
+    var h = (state.households || []).filter(function (x) { return String(x.id) === String(householdId); })[0];
+    var lists = h ? h.lists : [];
+    var options = lists.map(function (l) { return { value: l.id, label: l.name }; });
+    if (!listId || !lists.some(function (l) { return l.id === listId; })) {
+      options.unshift({ value: '', label: 'Choose a list…' });
+      listId = '';
+    }
+    fillSelect($('list'), options, listId);
+  }
+
+  // --- Connecting ---
+
+  $('mode-btn').onclick = function () {
+    tokenMode = !tokenMode;
+    $('password-login').classList.toggle('hidden', tokenMode);
+    $('token-login').classList.toggle('hidden', !tokenMode);
+    $('mode-btn').textContent = tokenMode ? 'Use username and password instead' : 'Use a long-lived token instead';
+  };
+
+  $('connect-btn').onclick = function () {
+    if (busy) return;
+    showStatus('');
+    var msg = tokenMode
+      ? { type: 'token', server: $('server').value, token: $('token').value }
+      : { type: 'login', server: $('server').value, username: $('username').value, password: $('password').value };
+    setBusy(true, $('connect-btn'), 'Connecting…');
+    send(msg).then(function (s) {
+      setBusy(false, $('connect-btn'));
+      $('password').value = '';
+      $('token').value = '';
+      render(s);
+      if (s.connected) {
+        showStatus(s.listId ? 'Connected. Your list is on its way to the watch.' : 'Connected. Now choose a shopping list.');
+        if (!(s.icons && s.icons.rendered)) loadIcons();
+      }
+    }, function (err) {
+      setBusy(false, $('connect-btn'));
+      showStatus(String(err && err.message || err), 'error');
+    });
+  };
+
+  // --- Connected ---
+
+  $('household').onchange = function () {
+    fillLists($('household').value, null);
+  };
+
+  $('list').onchange = function () {
+    var listId = parseInt($('list').value, 10);
+    if (!listId) return;
+    send({ type: 'select', householdId: parseInt($('household').value, 10), listId: listId }).then(function (s) {
+      render(s);
+      showStatus('The watch now shows “' + $('list').selectedOptions[0].textContent + '”.');
+    });
+  };
+
+  $('reload-btn').onclick = function () {
+    send({ type: 'reload' }).then(function (s) { render(s); showStatus(s.error ? '' : 'Lists reloaded.'); });
+  };
+
+  function saveSettings() {
+    send({
+      type: 'settings',
+      settings: {
+        orderBy: parseInt($('order').value, 10),
+        recentCount: parseInt($('recent').value, 10),
+        splitVoice: $('split').checked,
+        icons: $('icons').checked
+      }
+    }).then(render);
+  }
+  ['order', 'recent', 'split', 'icons'].forEach(function (id) { $(id).onchange = saveSettings; });
+
+  $('logout-btn').onclick = function () {
+    if (!confirm('Disconnect the watch from KitchenOwl? The token for the watch is revoked.')) return;
+    send({ type: 'logout' }).then(function (s) { render(s); showStatus('Disconnected.'); });
+  };
+
+  // --- Icons: render the glyphs of the server's icon font into 1-bit bitmaps ---
+
+  function decodeBase64(b64) {
+    var bin = atob(b64);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes;
+  }
+
+  function encodeBase64(bytes) {
+    var bin = '';
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+
+  var SUPER = 4;      // supersampling factor
+  var THRESHOLD = 0.42;
+
+  function renderGlyph(ctx, cp, size) {
+    var S = size * SUPER;
+    var pad = SUPER;  // keep one watch pixel free on each side
+    var ch = String.fromCodePoint(cp);
+    ctx.clearRect(0, 0, S, S);
+    ctx.font = S + 'px KOItems';
+    var m = ctx.measureText(ch);
+    var w = m.actualBoundingBoxLeft + m.actualBoundingBoxRight;
+    var h = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
+    if (!(w > 0 && h > 0)) return null;
+    var scale = Math.min((S - 2 * pad) / w, (S - 2 * pad) / h);
+    ctx.font = (S * scale) + 'px KOItems';
+    var x = S / 2 - scale * (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2;
+    var y = S / 2 + scale * (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
+    ctx.fillStyle = '#000';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText(ch, x, y);
+    var data = ctx.getImageData(0, 0, S, S).data;
+    var stride = Math.ceil(size / 8);
+    var rows = new Uint8Array(stride * size);
+    for (var py = 0; py < size; py++) {
+      for (var px = 0; px < size; px++) {
+        var sum = 0;
+        for (var sy = 0; sy < SUPER; sy++) {
+          for (var sx = 0; sx < SUPER; sx++) {
+            sum += data[((py * SUPER + sy) * S + (px * SUPER + sx)) * 4 + 3];
+          }
+        }
+        if (sum / (255 * SUPER * SUPER) >= THRESHOLD) rows[py * stride + (px >> 3)] |= 0x80 >> (px & 7);
+      }
+    }
+    return rows;
+  }
+
+  function preview(rows, size) {
+    var c = document.createElement('canvas');
+    c.width = c.height = size;
+    var ctx = c.getContext('2d');
+    var img = ctx.createImageData(size, size);
+    var stride = Math.ceil(size / 8);
+    for (var y = 0; y < size; y++) for (var x = 0; x < size; x++) {
+      var on = rows[y * stride + (x >> 3)] & (0x80 >> (x & 7));
+      var i = (y * size + x) * 4;
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = on ? 0 : 255;
+      img.data[i + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    return c;
+  }
+
+  function loadIcons() {
+    var btn = $('icon-btn');
+    setBusy(true, btn, 'Loading icons…');
+    $('icon-text').textContent = 'Loading the icon font from your server…';
+    send({ type: 'iconSource' }).then(function (src) {
+      if (src.error) throw new Error(src.error);
+      var face = new FontFace('KOItems', decodeBase64(src.font).buffer);
+      return face.load().then(function (loaded) {
+        document.fonts.add(loaded);
+        var canvas = document.createElement('canvas');
+        var out = {};
+        var previewRows = [];
+        src.sizes.forEach(function (size) {
+          canvas.width = canvas.height = size * SUPER;
+          var ctx = canvas.getContext('2d', { willReadFrequently: true });
+          out[size] = {};
+          src.codepoints.forEach(function (cp) {
+            var rows = renderGlyph(ctx, cp, size);
+            if (rows) {
+              out[size][cp] = encodeBase64(rows);
+              if (size === 28 && previewRows.length < 12) previewRows.push(rows);
+            }
+          });
+        });
+        var box = $('icon-preview');
+        box.innerHTML = '';
+        previewRows.forEach(function (rows) { box.appendChild(preview(rows, 28)); });
+        return send({ type: 'iconBitmaps', sizes: out });
+      });
+    }).then(function (s) {
+      setBusy(false, btn);
+      render(s);
+    }, function (err) {
+      setBusy(false, btn);
+      $('icon-text').textContent = 'Icons unavailable: ' + (err && err.message || err);
+    });
+  }
+  $('icon-btn').onclick = function () { if (!busy) loadIcons(); };
+
+  // --- Start ---
+
+  if (typeof Pebble === 'undefined' || !Pebble.sendMessage) {
+    $('bridge').textContent = 'Open this page from the app’s settings in the Pebble app.';
+    return;
+  }
+  Pebble.addEventListener('ready', function (e) {
+    if (e && e.target && e.target !== 'pkjs') return;
+    $('bridge').textContent = 'Changes are sent to your watch right away.';
+    send({ type: 'state' }).then(render, function (err) { showStatus(String(err), 'error'); });
+  });
+})();
+</script>
+</body>
+</html>

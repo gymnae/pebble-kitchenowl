@@ -1,0 +1,10 @@
+build/
+node_modules/
+.lock-waf*
+*.pyc
+test/c/amounts_test
+screenshot*.png
+# KitchenOwl icon artwork (Icons8) must never be committed
+*.ttf
+icons*.json
+storage*.json

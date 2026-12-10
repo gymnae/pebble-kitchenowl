@@ -1,0 +1,72 @@
+{
+  "name": "pebble-kitchenowl",
+  "author": "gymnae",
+  "version": "0.1.0",
+  "description": "Add to and tick off your KitchenOwl shopping list from your Pebble.",
+  "keywords": [
+    "pebble-app",
+    "kitchenowl",
+    "shopping-list"
+  ],
+  "license": "MIT",
+  "private": true,
+  "dependencies": {},
+  "pebble": {
+    "displayName": "KitchenOwl",
+    "uuid": "1aa4056f-c26e-478f-847b-e97ebf2b8d2b",
+    "sdkVersion": "3",
+    "enableMultiJS": true,
+    "targetPlatforms": [
+      "basalt",
+      "chalk",
+      "diorite",
+      "emery",
+      "flint",
+      "gabbro"
+    ],
+    "watchapp": {
+      "watchface": false
+    },
+    "capabilities": [
+      "configurable"
+    ],
+    "configPage": "src/config/settings.html",
+    "usesPermissions": [
+      {
+        "name": "Internet",
+        "reason": "To sync with your KitchenOwl server",
+        "required": true
+      },
+      {
+        "name": "LocalNetwork",
+        "reason": "To reach a KitchenOwl server on your home network",
+        "required": false
+      }
+    ],
+    "messageKeys": [
+      "Cmd",
+      "Status",
+      "Text",
+      "Kind",
+      "Count",
+      "Index",
+      "ItemId",
+      "ItemName",
+      "ItemDesc",
+      "ListName",
+      "IconSize",
+      "IconData",
+      "Voice"
+    ],
+    "resources": {
+      "media": [
+        {
+          "type": "bitmap",
+          "name": "IMAGE_MENU_ICON",
+          "file": "images/menu_icon.png",
+          "menuIcon": true
+        }
+      ]
+    }
+  }
+}
