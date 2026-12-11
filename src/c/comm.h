@@ -7,6 +7,7 @@ typedef struct {
   void (*icons_changed)(void);             // new icons arrived
   void (*info)(const char *message);       // short message for a toast
   void (*send_failed)(void);               // the phone could not be reached
+  void (*scales)(uint8_t text, uint8_t icon); // text and icon size from the settings
 } CommHandlers;
 
 void comm_init(CommHandlers handlers);

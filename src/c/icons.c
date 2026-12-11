@@ -1,4 +1,5 @@
 #include "icons.h"
+#include "ui.h"
 
 #define MAX_ICONS 64
 
@@ -30,7 +31,7 @@ bool icons_add(const uint8_t *data, uint16_t length) {
     return false;
   }
   const uint8_t size = data[0];
-  if (size != ICON_SIZE) {
+  if (size != ui_icon_size()) {
     APP_LOG(APP_LOG_LEVEL_WARNING, "Ignoring icons of size %d", size);
     return false;
   }
@@ -76,7 +77,8 @@ void icons_draw(GContext *ctx, uint16_t code_point, GPoint origin, GColor color)
   s_palette[0] = GColorClear;
   s_palette[1] = color;
   graphics_context_set_compositing_mode(ctx, GCompOpSet);
-  graphics_draw_bitmap_in_rect(ctx, slot->bitmap, GRect(origin.x, origin.y, ICON_SIZE, ICON_SIZE));
+  GSize size = gbitmap_get_bounds(slot->bitmap).size;
+  graphics_draw_bitmap_in_rect(ctx, slot->bitmap, GRect(origin.x, origin.y, size.w, size.h));
   graphics_context_set_compositing_mode(ctx, GCompOpAssign);
 }
 
@@ -85,4 +87,5 @@ void icons_deinit(void) {
     gbitmap_destroy(s_icons[i].bitmap);
   }
   s_count = 0;
+  s_next_evict = 0;
 }

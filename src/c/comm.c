@@ -1,5 +1,6 @@
 #include "comm.h"
 #include "icons.h"
+#include "ui.h"
 
 // Watch -> phone messages are queued and sent one at a time. Phone -> watch lists arrive in
 // chunks: Kind, Count (total entries), Index (first entry in this chunk) and Text, which holds
@@ -55,7 +56,7 @@ static void prv_send_next(void) {
   dict_write_uint8(iter, MESSAGE_KEY_Cmd, out->cmd);
   switch (out->cmd) {
     case CMD_REFRESH:
-      dict_write_uint8(iter, MESSAGE_KEY_IconSize, ICON_SIZE);
+      dict_write_uint8(iter, MESSAGE_KEY_IconSize, ui_icon_size());
       break;
     case CMD_ADD:
       dict_write_cstring(iter, MESSAGE_KEY_ItemName, out->name);
@@ -244,6 +245,13 @@ static void prv_inbox_received(DictionaryIterator *iter, void *context) {
   Tuple *t_kind = dict_find(iter, MESSAGE_KEY_Kind);
   if (t_kind) {
     prv_handle_chunk((Kind)t_kind->value->int32, iter);
+  }
+
+  // Text and icon size from the settings page
+  Tuple *t_text_scale = dict_find(iter, MESSAGE_KEY_TextScale);
+  Tuple *t_icon_scale = dict_find(iter, MESSAGE_KEY_IconScale);
+  if (t_text_scale && t_icon_scale && s_handlers.scales) {
+    s_handlers.scales((uint8_t)t_text_scale->value->int32, (uint8_t)t_icon_scale->value->int32);
   }
 
   Tuple *t_icons = dict_find(iter, MESSAGE_KEY_IconData);

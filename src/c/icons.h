@@ -8,4 +8,5 @@
 bool icons_add(const uint8_t *data, uint16_t length);
 bool icons_has(uint16_t code_point);
 void icons_draw(GContext *ctx, uint16_t code_point, GPoint origin, GColor color);
+// Drops all icons, e.g. when the icon size changes
 void icons_deinit(void);

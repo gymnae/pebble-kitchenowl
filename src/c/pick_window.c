@@ -52,8 +52,9 @@ static void prv_draw_row(GContext *ctx, const Layer *cell, MenuIndex *index, voi
     const char *text = g_picks.loading ? "Loading…" : "Nothing here yet";
     GRect b = layer_get_bounds(cell);
     graphics_context_set_text_color(ctx, menu_cell_layer_is_highlighted(cell) ? GColorWhite : GColorBlack);
-    graphics_draw_text(ctx, text, fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD),
-                       GRect(4, (b.size.h - 30) / 2, b.size.w - 8, 28), GTextOverflowModeTrailingEllipsis,
+    const int16_t h = ui_title_height();
+    graphics_draw_text(ctx, text, ui_title_font(),
+                       GRect(4, (b.size.h - h) / 2 - h / 8, b.size.w - 8, h), GTextOverflowModeTrailingEllipsis,
                        GTextAlignmentCenter, NULL);
     return;
   }

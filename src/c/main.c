@@ -36,6 +36,20 @@ static void prv_info(const char *message) {
   ui_toast(top_window(), message);
 }
 
+static void prv_scales(uint8_t text, uint8_t icon) {
+  const uint8_t old_icon = ui_icon_size();
+  if (!ui_set_scales(text, icon)) {
+    return;
+  }
+  if (ui_icon_size() != old_icon) {
+    // Icons of the old size are useless; the refresh asks for the new size
+    icons_deinit();
+    comm_refresh();
+  }
+  list_window_update();
+  pick_window_update();
+}
+
 static void prv_send_failed(void) {
   ui_toast(top_window(), "Phone not reachable");
 }
@@ -52,6 +66,7 @@ static void prv_connect_timeout(void *data) {
 }
 
 static void prv_init(void) {
+  ui_init();
   g_list.status = STATUS_LOADING;
   cache_load_list();
 
@@ -61,6 +76,7 @@ static void prv_init(void) {
     .icons_changed = prv_icons_changed,
     .info = prv_info,
     .send_failed = prv_send_failed,
+    .scales = prv_scales,
   });
 
 #if defined(PBL_TOUCH)

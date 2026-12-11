@@ -94,6 +94,14 @@
       <select id="recent">
         <option value="6">6</option><option value="12">12</option><option value="20">20</option><option value="30">30</option>
       </select>
+      <label for="text-scale">Text size</label>
+      <select id="text-scale">
+        <option value="0">Small</option><option value="1">Medium</option><option value="2">Large</option>
+      </select>
+      <label for="icon-scale">Icon size</label>
+      <select id="icon-scale">
+        <option value="0">Small</option><option value="1">Medium</option><option value="2">Large</option>
+      </select>
       <label class="check"><input type="checkbox" id="split"> Split voice input into several items ("milk and eggs")</label>
       <label class="check"><input type="checkbox" id="icons"> Show item icons</label>
     </div>
@@ -171,6 +179,8 @@
     $('recent').value = String(s.settings.recentCount);
     $('split').checked = !!s.settings.splitVoice;
     $('icons').checked = !!s.settings.icons;
+    $('text-scale').value = String(s.settings.textScale);
+    $('icon-scale').value = String(s.settings.iconScale);
 
     var ic = s.icons || {};
     if (ic.rendered) {
@@ -251,11 +261,13 @@
         orderBy: parseInt($('order').value, 10),
         recentCount: parseInt($('recent').value, 10),
         splitVoice: $('split').checked,
-        icons: $('icons').checked
+        icons: $('icons').checked,
+        textScale: parseInt($('text-scale').value, 10),
+        iconScale: parseInt($('icon-scale').value, 10)
       }
     }).then(render);
   }
-  ['order', 'recent', 'split', 'icons'].forEach(function (id) { $(id).onchange = saveSettings; });
+  ['order', 'recent', 'split', 'icons', 'text-scale', 'icon-scale'].forEach(function (id) { $(id).onchange = saveSettings; });
 
   $('logout-btn').onclick = function () {
     if (!confirm('Disconnect the watch from KitchenOwl? The token for the watch is revoked.')) return;
@@ -378,7 +390,11 @@
   Pebble.addEventListener('ready', function (e) {
     if (e && e.target && e.target !== 'pkjs') return;
     $('bridge').textContent = 'Changes are sent to your watch right away.';
-    send({ type: 'state' }).then(render, function (err) { showStatus(String(err), 'error'); });
+    send({ type: 'state' }).then(function (s) {
+      render(s);
+      // Icons rendered by an older version lack the newer sizes
+      if (s.connected && s.icons && s.icons.rendered && s.icons.missing && s.icons.missing.length) loadIcons();
+    }, function (err) { showStatus(String(err), 'error'); });
   });
 })();
 </script>

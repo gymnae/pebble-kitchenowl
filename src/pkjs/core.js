@@ -11,8 +11,10 @@ var Kind = protocol.Kind;
 var Status = protocol.Status;
 
 var DEVICE_NAME = 'Pebble watch';
-var DEFAULT_SETTINGS = { orderBy: 1, recentCount: 12, splitVoice: true, icons: true };
-var ICON_SIZES = [24, 28];
+// textScale, iconScale: 0 small, 1 medium, 2 large
+var DEFAULT_SETTINGS = { orderBy: 1, recentCount: 12, splitVoice: true, icons: true, textScale: 1, iconScale: 1 };
+// Every icon size a watch can ask for (see s_icon_sizes in src/c/ui.c)
+var ICON_SIZES = [20, 24, 28, 32, 36];
 
 // env: {storage: {getItem, setItem, removeItem}, transport, send(dict, ack, nack), log}
 function Core(env) {
@@ -116,13 +118,25 @@ Core.prototype.errorText = function (err) {
 Core.prototype.onReady = function () {
   this.sentIcons = {};
   // Any message tells the watch that PebbleKit JS is running
-  this.queue.push([{ Status: Status.INFO }]);
+  this.queue.push([this.scalesMessage({ Status: Status.INFO })]);
+};
+
+// Adds the text and icon size from the settings to a message for the watch
+Core.prototype.scalesMessage = function (msg) {
+  var s = this.config().settings;
+  msg.TextScale = s.textScale | 0;
+  msg.IconScale = s.iconScale | 0;
+  return msg;
 };
 
 Core.prototype.onAppMessage = function (p) {
   switch (p.Cmd) {
     case Cmd.REFRESH:
-      if (p.IconSize) this.iconSize = p.IconSize;
+      if (p.IconSize && p.IconSize !== this.iconSize) {
+        // The watch dropped its icons when the size changed
+        this.iconSize = p.IconSize;
+        this.sentIcons = {};
+      }
       return this.refresh();
     case Cmd.ADD:
       return this.add(p.ItemName, p.ItemDesc, !!p.Voice);
@@ -336,7 +350,9 @@ Core.prototype.pageState = function (error) {
       count: map ? Object.keys(map).length : 0,
       rendered: bitmaps ? Object.keys(bitmaps).length : 0,
       version: this.load('ko_icon_version', null),
-      error: this.load('ko_icon_error', null)
+      error: this.load('ko_icon_error', null),
+      // Rendered sizes that are missing, e.g. after an update added new sizes
+      missing: bitmaps ? ICON_SIZES.filter(function (size) { return !this.load('ko_icons_' + size, null); }, this) : []
     },
     error: error || null
   };
@@ -419,6 +435,7 @@ Core.prototype.onPageMessage = function (msg) {
       cs.settings = Object.assign({}, cs.settings, msg.settings || {});
       self.saveConfig(cs);
       self.sentIcons = {};
+      self.queue.push([self.scalesMessage({})]);
       self.refresh();
       return Promise.resolve(self.pageState());
     }

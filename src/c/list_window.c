@@ -164,12 +164,13 @@ static void prv_draw_info(GContext *ctx, const Layer *cell) {
   const GColor fg = menu_cell_layer_is_highlighted(cell) ? GColorWhite : GColorBlack;
   graphics_context_set_text_color(ctx, fg);
   const int16_t inset = PBL_IF_ROUND_ELSE(22, 6);
-  GRect r = GRect(inset, 2, b.size.w - 2 * inset, 28);
-  graphics_draw_text(ctx, title, fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD), r,
+  const int16_t title_h = ui_title_height();
+  GRect r = GRect(inset, 2, b.size.w - 2 * inset, title_h);
+  graphics_draw_text(ctx, title, ui_title_font(), r,
                      GTextOverflowModeTrailingEllipsis, GTextAlignmentCenter, NULL);
   if (subtitle) {
-    r = GRect(inset, 28, b.size.w - 2 * inset, b.size.h - 30);
-    graphics_draw_text(ctx, subtitle, fonts_get_system_font(FONT_KEY_GOTHIC_18), r,
+    r = GRect(inset, title_h, b.size.w - 2 * inset, b.size.h - title_h - 2);
+    graphics_draw_text(ctx, subtitle, ui_sub_font(), r,
                        GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
   }
 }

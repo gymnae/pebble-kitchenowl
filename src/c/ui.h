@@ -1,6 +1,21 @@
 #pragma once
 #include "app.h"
 
+// Text and icon size, chosen in the settings page: 0 small, 1 medium, 2 large
+#define SCALE_SMALL 0
+#define SCALE_MEDIUM 1
+#define SCALE_LARGE 2
+
+// Loads the saved sizes. Call before any window is created.
+void ui_init(void);
+// Saves new sizes. Returns true when anything changed.
+bool ui_set_scales(uint8_t text_scale, uint8_t icon_scale);
+// Icon edge in pixels for the current icon size
+uint8_t ui_icon_size(void);
+GFont ui_title_font(void);
+GFont ui_sub_font(void);
+int16_t ui_title_height(void);
+
 // Height of a list row with or without a second line, for the given selection state.
 int16_t ui_row_height(bool has_subtitle, bool selected);
 

@@ -9,13 +9,6 @@
 #define LIST_NAME_LEN 32
 #define MESSAGE_LEN 64
 
-// Icon edge in pixels. The larger screens of Pebble Time 2 and Round 2 get larger icons.
-#if PBL_DISPLAY_WIDTH >= 200
-#define ICON_SIZE 28
-#else
-#define ICON_SIZE 24
-#endif
-
 #define ACCENT_COLOR PBL_IF_COLOR_ELSE(GColorJaegerGreen, GColorBlack)
 
 typedef struct {

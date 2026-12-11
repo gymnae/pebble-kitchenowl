@@ -31,6 +31,10 @@
       "configurable"
     ],
     "configPage": "src/config/settings.html",
+    "images": {
+      "list": "https://raw.githubusercontent.com/gymnae/pebble-kitchenowl/main/docs/list_icon.png",
+      "listTintable": true
+    },
     "usesPermissions": [
       {
         "name": "Internet",
@@ -56,6 +60,8 @@
       "ListName",
       "IconSize",
       "IconData",
+      "TextScale",
+      "IconScale",
       "Voice"
     ],
     "resources": {
